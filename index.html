@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>校规问答助手</title>
+  <style>
+    body {
+      font-family: -apple-system, "Microsoft YaHei", sans-serif;
+      max-width: 780px;
+      margin: 40px auto;
+      padding: 0 16px;
+      color: #222;
+    }
+    h1 { font-size: 22px; margin-bottom: 4px; }
+    .sub { color: #888; font-size: 13px; margin-bottom: 24px; }
+    #log { min-height: 240px; }
+    .item { border-bottom: 1px solid #eee; padding: 16px 0; }
+    .q { font-weight: 600; margin-bottom: 8px; }
+    .a { line-height: 1.8; white-space: pre-wrap; }
+    .sources { margin-top: 10px; font-size: 13px; color: #666; }
+    .sources span {
+      display: inline-block;
+      background: #f2f5fa;
+      border-radius: 4px;
+      padding: 2px 8px;
+      margin: 2px 6px 2px 0;
+    }
+    #bar { display: flex; gap: 8px; margin-top: 20px; }
+    input {
+      flex: 1; padding: 12px; font-size: 15px;
+      border: 1px solid #ccc; border-radius: 6px;
+    }
+    button {
+      padding: 12px 22px; font-size: 15px; cursor: pointer;
+      border: none; border-radius: 6px; background: #1a73e8; color: #fff;
+    }
+    button:disabled { background: #9bb8e6; cursor: default; }
+    .hint { color: #999; font-size: 13px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>校规问答助手</h1>
+  <div class="sub">基于《学籍管理办法》《评优奖励办法》《优秀学生奖学金评定办法》</div>
+
+  <div id="log"></div>
+
+  <div id="bar">
+    <input id="q" placeholder="比如：休学最多可以休几年" />
+    <button id="btn" onclick="ask()">提问</button>
+  </div>
+
+  <div class="hint">
+    试试：作弊被抓两次会怎样 / 大二还能转专业吗 / 国家奖学金多少钱
+  </div>
+
+  <script>
+    const log = document.getElementById("log");
+    const q = document.getElementById("q");
+    const btn = document.getElementById("btn");
+
+    q.addEventListener("keydown", e => {
+      if (e.key === "Enter") ask();
+    });
+
+    async function ask() {
+      const text = q.value.trim();
+      if (!text || btn.disabled) return;
+      q.value = "";
+      btn.disabled = true;
+
+      const box = document.createElement("div");
+      box.className = "item";
+      box.innerHTML = `<div class="q">问：${text}</div><div class="a">检索中…</div>`;
+      log.prepend(box);
+
+      try {
+        const res = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: text })
+        });
+        const data = await res.json();
+
+        const a = box.querySelector(".a");
+        if (!res.ok) {
+          a.textContent = "出错了：" + (data.detail || "未知错误");
+        } else {
+          a.textContent = "答：" + data.answer;
+          const src = document.createElement("div");
+          src.className = "sources";
+          src.innerHTML = "出处：" + data.sources.map(s => `<span>${s}</span>`).join("");
+          box.appendChild(src);
+        }
+      } catch (err) {
+        box.querySelector(".a").textContent = "请求失败：" + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
