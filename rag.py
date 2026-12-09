@@ -2,7 +2,7 @@
 """最小 RAG：混合检索 + 生成（带出处）"""
 import requests
 
-from hybrid import build
+from rerank import build_two_stage
 from secret import API_KEY
 
 API_URL = "https://api.deepseek.com/chat/completions"
@@ -23,7 +23,7 @@ _searcher = None
 def get_searcher():
     global _searcher
     if _searcher is None:
-        _searcher = build()
+        _searcher = build_two_stage()
     return _searcher
 
 
